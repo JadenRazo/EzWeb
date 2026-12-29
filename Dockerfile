@@ -5,7 +5,7 @@ RUN apk add --no-cache git
 WORKDIR /app
 
 # Install templ
-RUN go install github.com/a-h/templ/cmd/templ@latest
+RUN go install github.com/a-h/templ/cmd/templ@v0.3.1020
 
 # Cache deps
 COPY go.mod go.sum ./
