@@ -1,175 +1,91 @@
-# EzWeb - Website Management Platform
+# EzWeb
 
-A self-contained platform for managing client website contracts. Orchestrates Docker containers across multiple VPS machines via SSH, provides ready-to-go templates for popular site types, and tracks customers/payments.
+> **Status: archived.** EzWeb is no longer developed or supported. The code stays public for reading. Review it, update its dependencies and read the [known limits](#known-limits) before you run any part of it.
 
-## Features
+EzWeb is a self-hosted dashboard for a small web agency. It starts client websites as Docker Compose projects on its own server or on other servers over SSH, watches them, and keeps the customers, quotes and payments in the same place.
 
-- **Site Deployment** - Deploy WordPress, Ghost, Node.js, static sites, and more from built-in templates
-- **Server Management** - Manage VPS machines via SSH with key-based authentication
-- **Customer Tracking** - Full customer CRUD with company and contact info
-- **Payment Tracking** - Invoice management with overdue detection and status color-coding
-- **Health Monitoring** - Background health checks with HTTP and container status monitoring
-- **Domain Management** - Caddy reverse proxy integration with auto-HTTPS
-- **Site Logs** - View container logs directly from the dashboard
+[![Archived EzWeb architecture: staff and clients use one Go program on a Linux server. It starts Docker Compose projects locally and over SSH on other servers, writes the Caddy configuration for site visitors, stores its data in SQLite, checks every site and sends alerts by webhook or email.](https://cdn.jsdelivr.net/gh/JadenRazo/EzWeb@fd448a33452ce6b18d8f21fa0ad876fcae584520/docs/diagrams/architecture.png)](docs/diagrams/architecture.svg)
 
-## Tech Stack
+## At a glance
 
-- **Backend:** Go + Fiber v2
-- **Templating:** Templ (type-safe Go HTML)
-- **Frontend:** HTMX + Alpine.js + Tailwind CSS (CDN)
-- **Database:** SQLite (pure Go, no CGO)
-- **Auth:** bcrypt + JWT (HttpOnly cookies)
-- **Reverse Proxy:** Caddy (admin API)
-
-## Quick Start
-
-### Prerequisites
-
-- Go 1.24+
-- [templ](https://templ.guide/) CLI: `go install github.com/a-h/templ/cmd/templ@latest`
-
-### Setup
-
-```bash
-# Clone and enter the project
-git clone <repo-url> && cd EzWeb
-
-# Copy environment config
-cp .env.example .env
-
-# Edit .env with your settings (change JWT_SECRET!)
-nano .env
-
-# Build and run
-make run
-```
-
-The app starts on `http://localhost:3000`. Default login: `admin` / `admin123`.
-
-### Environment Variables
-
-**Core**
-
-| Variable | Default | Description |
-|---|---|---|
-| `APP_PORT` | `3000` | HTTP listen port |
-| `JWT_SECRET` | (required) | Secret key for JWT signing — min 32 chars |
-| `JWT_EXPIRY_HOURS` | `24` | Session lifetime in hours |
-
-**Admin Credentials**
-
-| Variable | Default | Description |
-|---|---|---|
-| `ADMIN_USER` | `admin` | Admin username |
-| `ADMIN_PASS` | (required) | Admin password — min 8 chars |
-
-**Database**
-
-| Variable | Default | Description |
-|---|---|---|
-| `DB_PATH` | `./ezweb.db` | SQLite database file path |
-| `DB_MAX_OPEN_CONNS` | `25` | Max open database connections |
-| `DB_MAX_IDLE_CONNS` | `5` | Max idle database connections |
-
-**Caddy / Reverse Proxy**
-
-| Variable | Default | Description |
-|---|---|---|
-| `CADDYFILE_PATH` | `/etc/caddy/Caddyfile` | Path to the managed Caddyfile |
-| `ACME_EMAIL` | | Email for Let's Encrypt certificate registration |
-
-**Security**
-
-| Variable | Default | Description |
-|---|---|---|
-| `SECURE_COOKIES` | `false` | Set `true` in production (requires HTTPS) |
-| `LOCKOUT_MAX_ATTEMPTS` | `5` | Failed login attempts before lockout |
-| `LOCKOUT_DURATION_MIN` | `15` | Lockout duration in minutes |
-
-**SSH**
-
-| Variable | Default | Description |
-|---|---|---|
-| `SSH_KEY_DIR` | | Directory where SSH private keys are stored |
-
-**Backups**
-
-| Variable | Default | Description |
-|---|---|---|
-| `BACKUP_DIR` | `./backups` | Directory for site backup archives |
-
-**Webhooks & Alerting**
-
-| Variable | Default | Description |
-|---|---|---|
-| `WEBHOOK_URL` | | Webhook endpoint for notifications |
-| `WEBHOOK_FORMAT` | `discord` | Webhook format — `discord` or `slack` |
-| `ALERT_THRESHOLD` | `3` | Consecutive failures before an alert fires |
-| `ALERT_EMAIL` | | Email address to receive alerts |
-
-**SMTP**
-
-| Variable | Default | Description |
-|---|---|---|
-| `SMTP_HOST` | | SMTP server hostname |
-| `SMTP_PORT` | `587` | SMTP server port |
-| `SMTP_FROM` | | Sender address for outgoing email |
-| `SMTP_USERNAME` | | SMTP authentication username |
-| `SMTP_PASSWORD` | | SMTP authentication password |
-
-**Metrics & Health Checks**
-
-| Variable | Default | Description |
-|---|---|---|
-| `METRICS_ENABLED` | `false` | Enable Prometheus-style metrics endpoint |
-| `HEALTH_CHECK_INTERVAL` | `5` | How often to poll sites, in minutes |
-| `HEALTH_RETENTION_DAYS` | `30` | Days to retain health check history |
-| `ACTIVITY_RETENTION_DAYS` | `90` | Days to retain activity log entries |
-
-**Domain Filtering**
-
-| Variable | Default | Description |
-|---|---|---|
-| `PUBLIC_DOMAIN_FILTER` | | Optional suffix to filter public-facing domains |
-
-## Build
-
-```bash
-# Development
-make run
-
-# Production binary (static, no CGO)
-make prod-build
-
-# The binary is fully self-contained - compose templates are embedded
-./ezweb
-```
-
-## Site Templates
-
-| Template | Description |
-|---|---|
-| WordPress | WordPress CMS + MySQL |
-| WooCommerce | WordPress + WooCommerce + MySQL |
-| Ghost | Ghost CMS + MySQL |
-| Static | Nginx serving static files |
-| Node.js | Node.js app container |
-| Landing Page | Simple Nginx landing page |
-| React SPA | Nginx serving a React SPA |
-
-## License
-
-This project is licensed under the [GNU General Public License v3.0](LICENSE).
+- One Go program with server-rendered pages. The database is a single SQLite file, and no C compiler is needed.
+- Eight Docker Compose templates are built into the binary.
+- Deployments run over SSH with a key and a pinned host key. The Docker API of a remote server is never opened to the network.
+- Every site is checked every five minutes. Three failures in a row send an alert to Discord, Slack or email.
+- Sign-in uses bcrypt and an HttpOnly cookie, with optional two-factor codes, an admin and a viewer role, and a lockout after five wrong passwords.
+- CI ran `go vet` and the Go tests on every push to `main` and every pull request.
 
 ## Architecture
 
-![Architecture](docs/architecture.svg)
+| Part | What it does | Where |
+|---|---|---|
+| Dashboard | Sites, servers, customers, quotes, payments, subscriptions, users, backups | `cmd/ezweb`, `internal/handlers`, `views` |
+| Client portal | Prices, contact form, quotes that a client can open and accept | `internal/portal`, `internal/quote` |
+| Deployment | Fills in a compose template and starts it locally or over SSH | `internal/docker`, `internal/ssh`, `internal/templates` |
+| Health checker | Web answer, container state and certificate date of each site | `internal/health` |
+| Caddy | HTTPS and routes for the sites. EzWeb writes the Caddyfile, checks it, then reloads Caddy | `internal/caddy` |
+| Backups | Copies of the database and the compose folders on the EzWeb server | `internal/backup`, `contrib/ezweb-backup.timer` |
+| `ezweb-mcp` | Optional second program that offers site status, logs, server status and a database backup over the Model Context Protocol | `cmd/ezweb-mcp`, `internal/mcp` |
 
-### Design Decisions
+The pages use templ, HTMX, Alpine.js and Tailwind CSS. The scripts and styles are served from `static/`, not from a CDN.
 
-- SSH exec over Docker TCP API for remote container management
-- Compose templates embedded in the binary via `go:embed`
-- Caddy admin API via SSH tunnel (never exposed publicly)
-- Overdue payment detection computed at query time via SQL
-- HTMX partial swaps for all mutations (no full page reloads)
-- SSH keys stored on filesystem, DB stores path only
+## How it works
+
+[![Archived EzWeb process in three lanes: prepare a server and a site by hand, deploy by filling a template, connecting over SSH, copying the files and starting the containers, then watch the site and alert after three failed checks.](https://cdn.jsdelivr.net/gh/JadenRazo/EzWeb@fd448a33452ce6b18d8f21fa0ad876fcae584520/docs/diagrams/deploy-flow.png)](docs/diagrams/deploy-flow.svg)
+
+1. **Add a server.** The connection test stores the SSH host key. Later connections stop if the key changes.
+2. **Create a site.** Pick a domain, a template and a server. EzWeb picks the next free port from 8080 and saves the site as `pending`.
+3. **Deploy.** EzWeb fills in the template with new random database passwords, copies `docker-compose.yml` and an optional `.env` file to `/opt/ezweb/<site>`, and runs `docker compose up -d`. The browser shows the progress live, and the site ends as `running` or `error`.
+4. **Watch.** The checker counts a missing web answer, a 4xx or 5xx status, or a stopped container as a failure. It sends one alert after three failures in a row and one message when the site is back.
+
+## Site templates
+
+| Template | What it starts |
+|---|---|
+| `wordpress` | WordPress and MySQL |
+| `woocommerce` | WordPress with WooCommerce and MySQL |
+| `ghost` | Ghost and MySQL |
+| `nodejs` | A Node.js app container |
+| `nextjs-postgres` | A Next.js app and PostgreSQL. The file is in the binary, but the starting database does not list it as a choice |
+| `react-spa` | Nginx with a React build |
+| `static` | Nginx with static files |
+| `landing` | Nginx with a simple landing page |
+
+## Run it locally
+
+You need Go 1.26.3 or newer and the [templ](https://templ.guide/) command:
+
+```bash
+go install github.com/a-h/templ/cmd/templ@v0.3.1020   # the version in go.mod; a newer one does not fit
+
+git clone https://github.com/JadenRazo/EzWeb.git && cd EzWeb
+cp .env.example .env
+# Edit .env: set your own JWT_SECRET and ADMIN_PASS
+
+make run
+```
+
+The dashboard opens on `http://localhost:3000`. Sign in as `admin` with the password you set in `ADMIN_PASS`. There is no default password.
+
+```bash
+make test         # Go tests
+make prod-build   # static Linux binary, compose templates included
+```
+
+All settings are in [docs/configuration.md](docs/configuration.md). `contrib/` has a systemd unit, a nightly backup timer, an install script and a compose file. The compose file expects the app on port 8088, so set `APP_PORT=8088` in its `.env`.
+
+## Known limits
+
+These come from reading the code when the project was archived.
+
+- **Caddy runs on the EzWeb server only.** A simple site always gets a route to `localhost`, even when its containers run on another server. Give a remote site its own routing rule or its own web server.
+- **A new site gets its route late.** Pending sites are left out of the Caddyfile, and a deployment does not write it again. The route appears after the next change to any site.
+- **The systemd unit and the default Caddyfile path do not fit together.** The unit allows writes only under `/opt/ezweb` and `/var/lib/ezweb`, and the default path is `/etc/caddy/Caddyfile`. The Docker image does not include the `caddy` command.
+- **Deploying the same site again writes new database passwords**, while MySQL keeps the old ones in its volume.
+- **Deleting a remote site also deletes its Docker volumes.**
+- **Backups stay on the EzWeb server** and hold the database and compose folders, not the Docker volumes of the sites.
+- EzWeb needs access to Docker and to the SSH keys of your servers. Treat an account on it like root access, and do not put the dashboard on the open internet.
+
+## License
+
+[GNU General Public License v3.0](LICENSE)
