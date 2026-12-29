@@ -56,7 +56,7 @@ The pages use templ, HTMX, Alpine.js and Tailwind CSS. The scripts and styles ar
 You need Go 1.26.3 or newer and the [templ](https://templ.guide/) command:
 
 ```bash
-go install github.com/a-h/templ/cmd/templ@latest
+go install github.com/a-h/templ/cmd/templ@v0.3.1020   # the version in go.mod; a newer one does not fit
 
 git clone https://github.com/JadenRazo/EzWeb.git && cd EzWeb
 cp .env.example .env
